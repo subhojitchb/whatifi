@@ -1,0 +1,5 @@
+"""Engine-wide constants."""
+
+ENGINE_VERSION = "0.1.0"
+SNAPSHOT_SCHEMA_VERSION = 1
+MAX_SAFE_FLOAT_INT = 2**53
