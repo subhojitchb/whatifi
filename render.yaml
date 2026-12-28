@@ -1,15 +1,14 @@
-
 services:
   - type: web
     name: whatifi-api
     runtime: docker
-    plan: free
-    region: singapore
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
-        sync: false
+        fromDatabase: { name: whatifi-db, property: connectionString }
       - key: WHATIFI_CORS_ORIGINS
         sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
+databases:
+  - name: whatifi-db

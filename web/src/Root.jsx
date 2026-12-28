@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import Brand from './Brand.jsx'
+import Landing from './Landing.jsx'
 import { api } from './api.js'
 import App from './App.jsx'
 
@@ -8,6 +8,7 @@ export default function Root() {
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [showForm, setShowForm] = useState(false)
 
   useEffect(() => {
     const out = () => setSignedIn(false)
@@ -30,10 +31,10 @@ export default function Root() {
     sessionStorage.removeItem('token'); setSignedIn(false)
   }
 
-  if (signedIn) return <><nav><button className="ghost" onClick={logout}>Log out</button></nav><App /></>
+  if (signedIn) return <App onLogout={logout} />
   return (
-    <main>
-      <Brand />
+    <Landing onStart={() => { setShowForm(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
+      {showForm && <div className="auth">
       <section>
         <form className="grid" onSubmit={e => { e.preventDefault(); submit('/auth/login') }}>
           {['email', 'password'].map(k => <label key={k}>{k === 'email' ? 'Email' : 'Password'}<input aria-label={k} type={k} required value={form[k]}
@@ -46,6 +47,7 @@ export default function Root() {
         <p>New passwords need at least 10 characters.</p>
         {error && <p className="error" role="alert">{error}</p>}
       </section>
-    </main>
+      </div>}
+    </Landing>
   )
 }

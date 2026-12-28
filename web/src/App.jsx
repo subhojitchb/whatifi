@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import Brand from './Brand.jsx'
 import { api, num } from './api.js'
 import BranchGraph from './BranchGraph.jsx'
 import Distribution, { buildDistributions } from './Distribution.jsx'
@@ -26,7 +25,11 @@ function Bars({ items }) {
   ))
 }
 
-export default function App() {
+const VIEWS = [['model', 'Model'], ['scenarios', 'Scenarios'], ['simulations', 'Simulations'], ['analysis', 'Analysis'], ['ai', 'AI Analyst'], ['projects', 'Projects']]
+const STEPS = [['model', 'Model'], ['scenarios', 'Scenarios'], ['simulations', 'Simulate'], ['analysis', 'Analyse']]
+
+export default function App({ onLogout }) {
+  const [view, setView] = useState('model')
   const [rows, setRows] = useState(EXAMPLE)
   const [project, setProject] = useState(null)
   const [scenarios, setScenarios] = useState([])
@@ -70,7 +73,7 @@ export default function App() {
     }))
     const { id } = await api('/projects', { name: name.trim(), variables })
     await addScenario(id, { name: 'Baseline' })
-    setProject(id); setOutput(outputs[0] ?? '')
+    setProject(id); setOutput(outputs[0] ?? ''); setView('scenarios')
   })
 
   const open = id => run(async () => {
@@ -80,7 +83,7 @@ export default function App() {
     const sims = await Promise.all(list.map(s => api(`/projects/${id}/scenarios/${s.id}/simulate`, {})))
     setRows(model.variables.map(v => row(v.slug, v.kind, String(v.initial_value ?? ''), v.formula ?? '', v.undefined_on_zero_division)))
     setResults(Object.fromEntries(list.map((s, i) => [s.id, sims[i]])))
-    setScenarios(list); setSelected(list[0].id); setAnalysis(null); setRanges({})
+    setScenarios(list); setSelected(list[0].id); setView('scenarios'); setAnalysis(null); setRanges({})
     setOutput(model.variables.find(v => v.kind === 'derived')?.slug ?? ''); setProject(id)
   })()
 
@@ -109,16 +112,31 @@ export default function App() {
   const summary = analysis?.mc.summaries[output]
 
   return (
-    <main>
-      <Brand />
+    <div className="shell">
+      <aside>
+        <span className="word"><img src="/logo.png" alt="" /><b>WHATIFI</b></span>
+        <nav aria-label="Workspace">
+          {VIEWS.map(([id, label]) => <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => setView(id)}>{label}</button>)}
+        </nav>
+        <button className="ghost" onClick={onLogout}>Log out</button>
+      </aside>
+      <main data-view={view}>
+      <div className="head">
+        <div key={view}><small>Project: {project ? name : 'not saved yet'}</small><h1>{VIEWS.find(v => v[0] === view)[1]}</h1></div>
+        <ol>{STEPS.map(([id, label], n) => <li key={id}><button aria-current={view === id ? 'step' : undefined} onClick={() => setView(id)}><i>{n + 1}</i>{label}</button></li>)}</ol>
+      </div>
+      {!project && !['model', 'projects'].includes(view) && <p className="empty">Nothing here yet. <button onClick={() => setView('model')}>Build a model</button> and run its baseline.</p>}
+      {busy && <div className="loading" role="status" aria-label="Working" />}
       {error && <p className="error" role="alert">{error}</p>}
 
-      <section>
-        <h2>1. Model</h2>
-        {!project && saved.length > 0 && <p><select aria-label="Saved projects" value="" disabled={busy} onChange={e => open(e.target.value)}>
-          <option value="">Open a saved project…</option>
-          {saved.map((p, i) => <option key={p.id} value={p.id}>{i + 1}. {p.name}</option>)}
-        </select></p>}
+      <section data-v="projects">
+        <h2>Saved projects</h2>
+        {saved.length === 0 && <p>No saved projects yet. Run a baseline to create one.</p>}
+        <div className="grid">{saved.map((p, i) => <button className="ghost" key={p.id} disabled={busy} onClick={() => open(p.id)}>{i + 1}. {p.name}</button>)}</div>
+      </section>
+
+      <section data-v="model">
+        <h2>Variables and relationships</h2>
         {!project && <div className="var"><input aria-label="Project name" placeholder="Project name" maxLength={100} value={name} onChange={e => setName(e.target.value)} /></div>}
         {rows.map((r, i) => (
           <div className="var" key={i}>
@@ -140,8 +158,10 @@ export default function App() {
       </section>
 
       {project && <>
-        <section>
-          <h2>2. Branch a scenario</h2>
+        <section data-v="scenarios">
+          <h2>Branch a scenario</h2>
+          <BranchGraph scenarios={scenarios} selected={selected} valueOf={id => `${output}: ${fmt(results[id].outputs[output])}`}
+            onSelect={id => { setSelected(id); setAnalysis(null) }} />
           <div className="grid">
             <label>Name<input value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
             <label>From<select value={draft.parent} onChange={e => setDraft({ ...draft, parent: e.target.value })}>
@@ -153,19 +173,17 @@ export default function App() {
           <button disabled={busy || !draft.name.trim()} onClick={branch}>Add branch</button>
         </section>
 
-        <section>
-          <h2>3. Compare</h2>
+        <section data-v="simulations">
+          <h2>Compare outcomes</h2>
           <select aria-label="Output" value={output} onChange={e => { setOutput(e.target.value); setAnalysis(null) }}>
             {outputs.map(o => <option key={o}>{o}</option>)}
           </select>
-          <BranchGraph scenarios={scenarios} selected={selected} valueOf={id => fmt(results[id].outputs[output])}
-            onSelect={id => { setSelected(id); setAnalysis(null) }} />
           <Bars items={scenarios.map(s => [s.name, results[s.id].outputs[output]])} />
           {scenarios.flatMap(s => results[s.id].errors.map(e => <p className="error" key={s.id + e.variable}>{s.name}, {e.variable}: {e.message}</p>))}
         </section>
 
-        <section>
-          <h2>4. Risk</h2>
+        <section data-v="analysis">
+          <h2>Risk and sensitivity</h2>
           <select aria-label="Scenario" value={selected} onChange={e => { setSelected(e.target.value); setAnalysis(null) }}>
             {scenarios.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
@@ -182,14 +200,15 @@ export default function App() {
           </>}
         </section>
 
-        <section>
-          <h2>5. Explain</h2>
+        <section data-v="ai">
+          <h2>Explain my results</h2>
           <p>Sends your scenario names, formulas and numbers to Anthropic's Claude. The engine does the calculating.</p>
           <button disabled={busy} onClick={explain}>Explain my scenarios</button>
           {story?.error && <p className="error" role="alert">{story.error}</p>}
           {typeof story === 'string' && <><p className="story">{story}</p><small>Written by AI. Check it against the figures above.</small></>}
         </section>
       </>}
-    </main>
+      </main>
+    </div>
   )
 }
