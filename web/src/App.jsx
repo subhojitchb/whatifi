@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, num } from './api.js'
+import ModelWorkspace from './ModelWorkspace.jsx'
 import BranchGraph from './BranchGraph.jsx'
 import Distribution, { buildDistributions } from './Distribution.jsx'
 
@@ -34,6 +35,7 @@ const ICONS = { model: 'M4 6h16M4 12h16M4 18h10', scenarios: 'M6 4v16M6 12h6a6 6
 
 export default function App({ onLogout }) {
   const [view, setView] = useState('model')
+  const [collapsed, setCollapsed] = useState(false)
   const [rows, setRows] = useState(EXAMPLE)
   const [project, setProject] = useState(null)
   const [scenarios, setScenarios] = useState([])
@@ -70,7 +72,7 @@ export default function App({ onLogout }) {
 
   const create = run(async () => {
     const variables = rows.map(r => ({
-      name: r.slug, slug: r.slug, data_type: 'float', kind: r.kind,
+      name: r.slug, slug: r.slug, data_type: 'float', kind: r.kind, unit: r.unit ?? '',
       ...(r.kind === 'derived'
         ? { formula: r.formula, undefined_on_zero_division: r.undefinable }
         : { initial_value: num(r.value, r.slug) }),
@@ -85,7 +87,7 @@ export default function App({ onLogout }) {
     const list = await api(`/projects/${id}/scenarios`)
     if (!list.length) throw new Error('That project has no scenarios')
     const sims = await Promise.all(list.map(s => api(`/projects/${id}/scenarios/${s.id}/simulate`, {})))
-    setRows(model.variables.map(v => row(v.slug, v.kind, String(v.initial_value ?? ''), v.formula ?? '', v.undefined_on_zero_division)))
+    setRows(model.variables.map(v => ({ ...row(v.slug, v.kind, String(v.initial_value ?? ''), v.formula ?? '', v.undefined_on_zero_division), unit: v.unit })))
     setResults(Object.fromEntries(list.map((s, i) => [s.id, sims[i]])))
     setScenarios(list); setSelected(list[0].id); setView('scenarios'); setAnalysis(null); setRanges({})
     setOutput(model.variables.find(v => v.kind === 'derived')?.slug ?? ''); setProject(id)
@@ -116,17 +118,19 @@ export default function App({ onLogout }) {
   const summary = analysis?.mc.summaries[output]
 
   return (
-    <div className="shell">
+    <div className={collapsed ? 'shell mini' : 'shell'}>
       <aside>
         <span className="word"><img src="/icon.png" alt="" /><b>WHATIFI</b></span>
         <nav aria-label="Workspace">
-          {VIEWS.map(([id, text]) => <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => setView(id)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[id]} /></svg>{text}</button>)}
+          <span className="marker" aria-hidden="true" style={{ '--n': VIEWS.findIndex(v => v[0] === view) }} />
+          {VIEWS.map(([id, text]) => <button key={id} aria-current={view === id ? 'page' : undefined} title={text} onClick={() => setView(id)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[id]} /></svg><span>{text}</span></button>)}
         </nav>
+        <button className="ghost collapse" aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>{collapsed ? '»' : '« Collapse'}</button>
         <button className="ghost" onClick={onLogout}>Log out</button>
       </aside>
       <main data-view={view}>
       <div className="head">
-        <div key={view}><small>Project: {project ? name : 'not saved yet'}</small><h1>{VIEWS.find(v => v[0] === view)[1]}</h1></div>
+        <div key={view}><small>Projects / {project ? name : 'Unsaved draft'} / {VIEWS.find(v => v[0] === view)[1]}</small><h1>{VIEWS.find(v => v[0] === view)[1]}</h1></div>
         <ol>{STEPS.map(([id, text], n) => <li key={id}><button aria-current={view === id ? 'step' : undefined} onClick={() => setView(id)}><i>{n + 1}</i>{text}</button></li>)}</ol>
       </div>
       {!project && !['model', 'projects'].includes(view) && <p className="empty">Nothing here yet. <button onClick={() => setView('model')}>Build a model</button> and run its baseline.</p>}
@@ -139,27 +143,10 @@ export default function App({ onLogout }) {
         <div className="grid">{saved.map((p, i) => <button className="ghost" key={p.id} disabled={busy} onClick={() => open(p.id)}>{i + 1}. {p.name}</button>)}</div>
       </section>
 
-      <section data-v="model">
-        <h2>Variables and relationships</h2>
-        {!project && <div className="var"><input aria-label="Project name" placeholder="Project name" maxLength={100} value={name} onChange={e => setName(e.target.value)} /></div>}
-        {rows.map((r, i) => (
-          <div className="var" key={i}>
-            <input aria-label="Variable name" value={r.slug} disabled={!!project} onChange={e => edit(i, 'slug', e.target.value)} />
-            <select aria-label="Kind" value={r.kind} disabled={!!project} onChange={e => edit(i, 'kind', e.target.value)}>
-              {['fixed', 'decision', 'uncertain', 'derived'].map(k => <option key={k}>{k}</option>)}
-            </select>
-            {r.kind === 'derived'
-              ? <input className="formula" aria-label="Formula" placeholder="formula" value={r.formula} disabled={!!project} onChange={e => edit(i, 'formula', e.target.value)} />
-              : <input aria-label="Value" inputMode="decimal" placeholder="value" value={r.value} disabled={!!project} onChange={e => edit(i, 'value', e.target.value)} />}
-            {r.kind === 'derived' && <label title="Show undefined instead of an error"><input type="checkbox" checked={r.undefinable} disabled={!!project} onChange={e => edit(i, 'undefinable', e.target.checked)} />÷0 ok</label>}
-            {!project && <button className="ghost" aria-label="Remove" onClick={() => setRows(rows.filter((_, j) => j !== i))}>×</button>}
-          </div>
-        ))}
-        {project
-          ? <button className="ghost" onClick={() => { setProject(null); setScenarios([]); setResults({}); setAnalysis(null); setRanges({}) }}>Edit model (clears scenarios)</button>
-          : <><button className="ghost" onClick={() => setRows([...rows, row('', 'decision')])}>+ Variable</button>
-              <button disabled={busy || !name.trim()} onClick={create}>Run baseline</button></>}
-      </section>
+      <ModelWorkspace rows={rows} locked={!!project} name={name} setName={setName} edit={edit} busy={busy} run={create}
+        add={() => setRows([...rows, row('', 'decision')])} remove={i => setRows(rows.filter((_, j) => j !== i))}
+        values={project ? results[scenarios.find(s => !s.parent_id)?.id]?.outputs : null}
+        reset={() => { setProject(null); setScenarios([]); setResults({}); setAnalysis(null); setRanges({}) }} />
 
       {project && <>
         <section data-v="scenarios">
