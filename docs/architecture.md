@@ -39,12 +39,19 @@
 - FIXED and UNCERTAIN inputs can be overridden; that is an explicit model change.
   DERIVED cannot.
 - Cloning a branch makes a sibling; cloning a baseline makes a child.
-- NumPy and SciPy are not dependencies yet: nothing here needs them. Add them
-  with Monte Carlo and sensitivity analysis.
+- NumPy drives Monte Carlo sampling. SciPy is not needed yet.
 
 ## Extension points
 
 - PostgreSQL: implement `ScenarioRepository`.
 - FastAPI: call `ScenarioManager` and `Simulator`; return `to_dict()`.
-- Monte Carlo and sensitivity: call `calculate()` with sampled or varied inputs.
-  Sampled values must be validated first, and distributions need a new field.
+
+## Analysis
+
+`engine/analysis` works on a snapshot and reuses `calculate()`.
+
+- **Monte Carlo**: distributions are passed to the run, not stored on variables.
+  Only UNCERTAIN floats can be sampled. A passed distribution replaces the
+  snapshot value. Failed runs are counted and left out of statistics. The same
+  snapshot, distributions, seed and NumPy version give the same samples.
+- **Sensitivity**: one input at a time, so interactions between inputs are missed.

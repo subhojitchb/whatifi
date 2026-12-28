@@ -1,0 +1,1 @@
+"""WHATIFI HTTP API."""
