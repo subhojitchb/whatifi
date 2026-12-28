@@ -12,7 +12,7 @@ const EXAMPLE = [
   row('monthly_burn', 'derived', '', 'max(0, operating_expenses - revenue)'),
   row('cash_runway', 'derived', '', 'initial_capital / monthly_burn', true),
 ]
-const fmt = v => v == null ? 'undefined' : v.toLocaleString('en-IN', { maximumFractionDigits: 2 })
+const fmt = v => v == null ? 'Not defined' : v.toLocaleString('en-IN', { maximumFractionDigits: 2 })
 
 function Bars({ items }) {
   const top = Math.max(1e-9, ...items.map(([, v]) => Math.abs(v ?? 0)))
@@ -27,6 +27,10 @@ function Bars({ items }) {
 
 const VIEWS = [['model', 'Model'], ['scenarios', 'Scenarios'], ['simulations', 'Simulations'], ['analysis', 'Analysis'], ['ai', 'AI Analyst'], ['projects', 'Projects']]
 const STEPS = [['model', 'Model'], ['scenarios', 'Scenarios'], ['simulations', 'Simulate'], ['analysis', 'Analyse']]
+
+const label = s => s.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase())
+const ICONS = { model: 'M4 6h16M4 12h16M4 18h10', scenarios: 'M6 4v16M6 12h6a6 6 0 0 0 6-6V4', simulations: 'M5 20V11M12 20V4M19 20v-6',
+  analysis: 'M3 18c5 0 5-12 9-12s4 12 9 12', ai: 'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z', projects: 'M3 7h6l2 2h10v10H3z' }
 
 export default function App({ onLogout }) {
   const [view, setView] = useState('model')
@@ -114,16 +118,16 @@ export default function App({ onLogout }) {
   return (
     <div className="shell">
       <aside>
-        <span className="word"><img src="/logo.png" alt="" /><b>WHATIFI</b></span>
+        <span className="word"><img src="/icon.png" alt="" /><b>WHATIFI</b></span>
         <nav aria-label="Workspace">
-          {VIEWS.map(([id, label]) => <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => setView(id)}>{label}</button>)}
+          {VIEWS.map(([id, text]) => <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => setView(id)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[id]} /></svg>{text}</button>)}
         </nav>
         <button className="ghost" onClick={onLogout}>Log out</button>
       </aside>
       <main data-view={view}>
       <div className="head">
         <div key={view}><small>Project: {project ? name : 'not saved yet'}</small><h1>{VIEWS.find(v => v[0] === view)[1]}</h1></div>
-        <ol>{STEPS.map(([id, label], n) => <li key={id}><button aria-current={view === id ? 'step' : undefined} onClick={() => setView(id)}><i>{n + 1}</i>{label}</button></li>)}</ol>
+        <ol>{STEPS.map(([id, text], n) => <li key={id}><button aria-current={view === id ? 'step' : undefined} onClick={() => setView(id)}><i>{n + 1}</i>{text}</button></li>)}</ol>
       </div>
       {!project && !['model', 'projects'].includes(view) && <p className="empty">Nothing here yet. <button onClick={() => setView('model')}>Build a model</button> and run its baseline.</p>}
       {busy && <div className="loading" role="status" aria-label="Working" />}
@@ -160,14 +164,15 @@ export default function App({ onLogout }) {
       {project && <>
         <section data-v="scenarios">
           <h2>Branch a scenario</h2>
-          <BranchGraph scenarios={scenarios} selected={selected} valueOf={id => `${output}: ${fmt(results[id].outputs[output])}`}
+          <div className="tiles" key={selected}>{outputs.map(o => <div key={o}><small>{label(o)}</small><strong>{fmt(results[selected]?.outputs[o])}</strong></div>)}</div>
+          <BranchGraph scenarios={scenarios} selected={selected} valueOf={id => `${label(output)}: ${fmt(results[id].outputs[output])}`}
             onSelect={id => { setSelected(id); setAnalysis(null) }} />
           <div className="grid">
             <label>Name<input value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
             <label>From<select value={draft.parent} onChange={e => setDraft({ ...draft, parent: e.target.value })}>
               {scenarios.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select></label>
-            {inputs.map(r => <label key={r.slug}>{r.slug}<input placeholder="inherit" inputMode="decimal" value={draft.values[r.slug] ?? ''}
+            {inputs.map(r => <label key={r.slug}>{label(r.slug)}<input aria-label={r.slug} placeholder="inherit" inputMode="decimal" value={draft.values[r.slug] ?? ''}
               onChange={e => setDraft({ ...draft, values: { ...draft.values, [r.slug]: e.target.value } })} /></label>)}
           </div>
           <button disabled={busy || !draft.name.trim()} onClick={branch}>Add branch</button>
@@ -176,7 +181,7 @@ export default function App({ onLogout }) {
         <section data-v="simulations">
           <h2>Compare outcomes</h2>
           <select aria-label="Output" value={output} onChange={e => { setOutput(e.target.value); setAnalysis(null) }}>
-            {outputs.map(o => <option key={o}>{o}</option>)}
+            {outputs.map(o => <option key={o} value={o}>{label(o)}</option>)}
           </select>
           <Bars items={scenarios.map(s => [s.name, results[s.id].outputs[output]])} />
           {scenarios.flatMap(s => results[s.id].errors.map(e => <p className="error" key={s.id + e.variable}>{s.name}, {e.variable}: {e.message}</p>))}
@@ -196,7 +201,7 @@ export default function App({ onLogout }) {
               : <p>{output} was never defined in these runs.</p>}
             {analysis.mc.failed_runs > 0 && <p className="error">{analysis.mc.failed_runs} runs failed and are excluded.</p>}
             <h3>Effect of a ±10% change</h3>
-            <Bars items={analysis.sens.items.map(i => [i.variable, i.swing])} />
+            <Bars items={analysis.sens.items.map(i => [label(i.variable), i.swing])} />
           </>}
         </section>
 
