@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import Captcha from './Captcha.jsx'
+import { Mark, ThemeToggle } from './Fx.jsx'
 
 const QUESTIONS = ['What if you log in?', 'What if you hired one more person?', 'What if sales dipped 20%?', 'What if you waited till June?']
 
@@ -8,6 +10,8 @@ export default function Auth({ error, busy, onSubmit, onBack, onClear }) {
   const [show, setShow] = useState(false)
   const [focus, setFocus] = useState('')
   const [q, setQ] = useState(0)
+  const [token, setToken] = useState(null) // null: not solved yet
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => { const t = setInterval(() => setQ(n => (n + 1) % QUESTIONS.length), 3200); return () => clearInterval(t) }, [])
 
   const signup = mode === 'register'
@@ -28,7 +32,8 @@ export default function Auth({ error, busy, onSubmit, onBack, onClear }) {
           .map((d, i) => <g key={d} style={{ '--i': i }}><path id={`p${i}`} d={d} /><circle r="5"><animateMotion dur={`${9 + i * 3}s`} repeatCount="indefinite"><mpath href={`#p${i}`} /></animateMotion></circle></g>)}
       </svg>
       <button className="back" onClick={onBack}>← Back</button>
-      <div className={`orbiter ${focus}`}><img src="/mark-ink.png" alt="WHATIFI" /></div>
+      <div className="corner"><ThemeToggle /></div>
+      <div className={`orbiter ${focus}`}><Mark alt="WHATIFI" /></div>
       <p className="quip" key={hint} aria-live="polite">{hint}</p>
       <h1>{signup ? 'Create your account' : 'Welcome back'}</h1>
 
@@ -37,7 +42,11 @@ export default function Auth({ error, busy, onSubmit, onBack, onClear }) {
           <button key={id} role="tab" type="button" aria-selected={mode === id} onClick={() => { setMode(id); onClear() }}>{text}</button>)}
       </div>
 
-      <form key={error} className={error ? 'shake' : ''} onSubmit={e => { e.preventDefault(); onSubmit(`/auth/${mode}`, form) }}>
+      <form className={error ? 'shake' : ''} onSubmit={async e => {
+        e.preventDefault()
+        await onSubmit(`/auth/${mode}`, { ...form, ...(token && { captcha: token }) })
+        setToken(null); setAttempt(n => n + 1) // each tick can be used only once
+      }}>
         {field('email', 'Email', 'email')}
         <div className="secret">
           {field('password', 'Password', show ? 'text' : 'password')}
@@ -48,7 +57,8 @@ export default function Auth({ error, busy, onSubmit, onBack, onClear }) {
           <span>{length >= 10 ? 'Long enough' : `${10 - length} more characters`}</span>
         </div>}
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="submit" disabled={busy}>{busy ? <span className="spin" aria-label="Working" /> : signup ? 'Sign up' : 'Log in'}</button>
+        <Captcha key={attempt} onToken={setToken} />
+        <button className="submit" disabled={busy || token === null}>{busy ? <span className="spin" aria-label="Working" /> : signup ? 'Sign up' : 'Log in'}</button>
       </form>
     </div>
   )

@@ -1,7 +1,12 @@
+import os
+
 import pytest
 
 from engine.core.types import DataType, VariableKind
 from engine.variables.models import Variable
+
+# Other tests sign up without solving the robot puzzle.
+os.environ.setdefault("WHATIFI_CAPTCHA_BITS", "0")
 
 
 @pytest.fixture

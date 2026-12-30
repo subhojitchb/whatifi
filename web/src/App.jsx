@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { api, num } from './api.js'
 import ModelWorkspace from './ModelWorkspace.jsx'
 import { TEMPLATES } from './templates.js'
+import { Count, Mark, Scene, ThemeToggle, spotlight } from './Fx.jsx'
+import Reveal, { riskReveal, scenarioReveal } from './Reveal.jsx'
 import BranchGraph from './BranchGraph.jsx'
 import Distribution, { buildDistributions } from './Distribution.jsx'
 
@@ -38,6 +40,7 @@ export default function App({ onLogout }) {
   const [view, setView] = useState('model')
   useEffect(() => sessionStorage.removeItem('starter'), [])
   const [collapsed, setCollapsed] = useState(false)
+  const [reveal, setReveal] = useState(null)
   const [rows, setRows] = useState(() => TEMPLATES[sessionStorage.getItem('starter')]?.rows ?? EXAMPLE)
   const [project, setProject] = useState(null)
   const [scenarios, setScenarios] = useState([])
@@ -69,6 +72,8 @@ export default function App({ onLogout }) {
     const s = await api(`/projects/${pid}/scenarios`, body)
     const r = await api(`/projects/${pid}/scenarios/${s.id}/simulate`, {})
     setScenarios(list => [...list, s]); setResults(all => ({ ...all, [s.id]: r })); setSelected(s.id)
+    const parent = scenarios.find(p => p.id === s.parent_id)
+    setReveal(scenarioReveal(parent ? `${s.name} is ready` : 'Your baseline is ready', r, parent && results[parent.id], parent?.name))
     setAnalysis(null)
   }
 
@@ -110,10 +115,14 @@ export default function App({ onLogout }) {
       api(path(selected) + '/sensitivity', { output }),
     ])
     setAnalysis({ mc, sens })
+    setReveal(riskReveal(scenarios.find(s => s.id === selected).name, output, mc, sens))
   })
 
   const explain = run(async () => {
-    try { setStory((await api(`/projects/${project}/interpret`, {})).text) }
+    try {
+      const { text } = await api(`/projects/${project}/interpret`, {})
+      setStory(text); setReveal({ tone: 'info', title: 'Your analyst says', text })
+    }
     catch (e) { setStory({ error: e.message }) }
   })
 
@@ -122,21 +131,23 @@ export default function App({ onLogout }) {
   return (
     <div className={collapsed ? 'shell mini' : 'shell'}>
       <aside>
-        <span className="word"><img src="/mark.png" alt="" /><b>WHATIFI</b></span>
+        <span className="word"><Mark /><b>WHATIFI</b></span>
         <nav aria-label="Workspace">
           <span className="marker" aria-hidden="true" style={{ '--n': VIEWS.findIndex(v => v[0] === view) }} />
           {VIEWS.map(([id, text]) => <button key={id} aria-current={view === id ? 'page' : undefined} title={text} onClick={() => setView(id)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[id]} /></svg><span>{text}</span></button>)}
         </nav>
-        <button className="ghost collapse" aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>{collapsed ? '»' : '« Collapse'}</button>
+        <ThemeToggle />
+        <button className="ghost collapse" aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>{collapsed ? '»' : '«'}</button>
         <button className="ghost" onClick={onLogout}>Log out</button>
       </aside>
-      <main data-view={view}>
+      <main data-view={view} onPointerMove={spotlight}>
       <div className="head">
         <div key={view}><small>Projects / {project ? name : 'Unsaved draft'} / {VIEWS.find(v => v[0] === view)[1]}</small><h1>{VIEWS.find(v => v[0] === view)[1]}</h1></div>
         <ol>{STEPS.map(([id, text], n) => <li key={id}><button aria-current={view === id ? 'step' : undefined} onClick={() => setView(id)}><i>{n + 1}</i>{text}</button></li>)}</ol>
       </div>
       {!project && !['model', 'projects'].includes(view) && <p className="empty">Nothing here yet. <button onClick={() => setView('model')}>Build a model</button> and run its baseline.</p>}
       {busy && <div className="loading" role="status" aria-label="Working" />}
+      <Scene view={view} />
       {error && <p className="error" role="alert">{error}</p>}
 
       <section data-v="projects">
@@ -153,7 +164,7 @@ export default function App({ onLogout }) {
       {project && <>
         <section data-v="scenarios">
           <h2>Branch a scenario</h2>
-          <div className="tiles" key={selected}>{outputs.map(o => <div key={o}><small>{label(o)}</small><strong>{fmt(results[selected]?.outputs[o])}</strong></div>)}</div>
+          <div className="tiles" key={selected}>{outputs.map(o => <div key={o}><small>{label(o)}</small><strong><Count value={results[selected]?.outputs[o]} format={fmt} /></strong></div>)}</div>
           <BranchGraph scenarios={scenarios} selected={selected} valueOf={id => `${label(output)}: ${fmt(results[id].outputs[output])}`}
             onSelect={id => { setSelected(id); setAnalysis(null) }} />
           <div className="grid">
@@ -202,6 +213,7 @@ export default function App({ onLogout }) {
           {typeof story === 'string' && <><p className="story">{story}</p><small>Written by AI. Check it against the figures above.</small></>}
         </section>
       </>}
+      {reveal && <Reveal data={reveal} onClose={() => setReveal(null)} />}
       </main>
     </div>
   )

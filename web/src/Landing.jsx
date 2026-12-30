@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Mark, ThemeToggle } from './Fx.jsx'
 import { TEMPLATES } from './templates.js'
 
 const FLOATS = [['What if revenue drops 20%?', 'runway'], ['Hire now or in June?', 'hiring'], ['Open a second location?', 'expansion'],
@@ -20,8 +21,9 @@ export default function Landing({ onStart }) {
   return (
     <div className="landing">
       <nav className="top">
-        <span className="word"><img src="/mark-ink.png" alt="" />WHATIFI</span>
+        <span className="word"><Mark />WHATIFI</span>
         <a href="#product">How it works</a>
+        <ThemeToggle />
         <button onClick={() => start()}>Get started</button>
       </nav>
       <header className="hero">

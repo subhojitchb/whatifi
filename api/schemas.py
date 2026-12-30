@@ -31,6 +31,7 @@ class VariableIn(Body):
 class Credentials(Body):
     email: str = Field(max_length=254, pattern=r"^\s*[^@\s]+@[^@\s]+\.[^@\s]+\s*$")
     password: str = Field(max_length=128)
+    captcha: str | None = Field(None, max_length=4000)
 
 
 class NewAccount(Credentials):

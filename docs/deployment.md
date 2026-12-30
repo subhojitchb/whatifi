@@ -31,3 +31,9 @@ Not yet run on either host, and the Docker image has not been built.
 
 Run one API process: locks and limits are in memory. Migrations run on the first
 database request. Back up the database before upgrading.
+
+## "I'm not a robot" checkbox
+
+Built in and on by default; no accounts or keys. `WHATIFI_CAPTCHA_BITS` (API,
+default `16`) sets how hard the puzzle is, and `0` turns it off. Deploy the web
+app first, then the API, so nobody is blocked in between.

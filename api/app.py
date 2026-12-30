@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from api.auth import Auth, AuthError
+from api.captcha import challenge, require_human
 from api.hardening import harden
 from api.interpret import Budget, Interpreter, InterpretError, from_environment
 from api.schemas import (
@@ -48,7 +49,7 @@ from engine.variables.models import Variable
 
 PROJECT = "/projects/{project_id}"
 SCENARIO = PROJECT + "/scenarios/{scenario_id}"
-PUBLIC_PATHS = {"/health", "/auth/register", "/auth/login"}
+PUBLIC_PATHS = {"/auth/challenge", "/health", "/auth/register", "/auth/login"}
 bearer = HTTPBearer(auto_error=False)
 
 
@@ -153,14 +154,20 @@ def create_app(
     def auth_error(_: Request, error: AuthError) -> JSONResponse:
         return _error(error.status, "AuthError", str(error))
 
+    @app.get("/auth/challenge")
+    def puzzle() -> dict[str, str | int]:
+        return challenge()
+
     @app.post("/auth/register", status_code=201)
     def register(body: NewAccount) -> dict[str, str]:
         if not signup:
             raise AuthError("sign up is closed", 403)
+        require_human(body.captcha)
         return {"token": auth.register(body.email, body.password)}
 
     @app.post("/auth/login")
     def login(body: Credentials) -> dict[str, str]:
+        require_human(body.captcha)
         return {"token": auth.login(body.email, body.password)}
 
     @app.post("/auth/logout")

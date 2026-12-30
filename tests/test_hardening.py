@@ -95,7 +95,7 @@ def test_every_route_checks_login_and_ownership(client):
     for path, methods in client.app.openapi()["paths"].items():
         url = path.format(project_id=project, scenario_id="s", simulation_id="r")
         for method in methods:
-            if path in ("/health", "/auth/register", "/auth/login"):
+            if path in ("/auth/challenge", "/health", "/auth/register", "/auth/login"):
                 continue
             assert client.request(method, url).status_code == 401, path
             if "{project_id}" in path:
