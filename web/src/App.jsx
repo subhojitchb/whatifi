@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, num } from './api.js'
 import ModelWorkspace from './ModelWorkspace.jsx'
+import { TEMPLATES } from './templates.js'
 import BranchGraph from './BranchGraph.jsx'
 import Distribution, { buildDistributions } from './Distribution.jsx'
 
@@ -35,8 +36,9 @@ const ICONS = { model: 'M4 6h16M4 12h16M4 18h10', scenarios: 'M6 4v16M6 12h6a6 6
 
 export default function App({ onLogout }) {
   const [view, setView] = useState('model')
+  useEffect(() => sessionStorage.removeItem('starter'), [])
   const [collapsed, setCollapsed] = useState(false)
-  const [rows, setRows] = useState(EXAMPLE)
+  const [rows, setRows] = useState(() => TEMPLATES[sessionStorage.getItem('starter')]?.rows ?? EXAMPLE)
   const [project, setProject] = useState(null)
   const [scenarios, setScenarios] = useState([])
   const [results, setResults] = useState({})
@@ -51,7 +53,7 @@ export default function App({ onLogout }) {
   const [busy, setBusy] = useState(false)
 
   const [saved, setSaved] = useState([])
-  const [name, setName] = useState('My decision')
+  const [name, setName] = useState(() => TEMPLATES[sessionStorage.getItem('starter')]?.name ?? 'My decision')
   useEffect(() => { api('/projects').then(setSaved).catch(e => setError(e.message)) }, [project])
 
   const run = task => async () => {
