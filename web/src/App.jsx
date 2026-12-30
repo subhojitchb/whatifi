@@ -122,7 +122,7 @@ export default function App({ onLogout }) {
   return (
     <div className={collapsed ? 'shell mini' : 'shell'}>
       <aside>
-        <span className="word"><img src="/icon.png" alt="" /><b>WHATIFI</b></span>
+        <span className="word"><img src="/mark.png" alt="" /><b>WHATIFI</b></span>
         <nav aria-label="Workspace">
           <span className="marker" aria-hidden="true" style={{ '--n': VIEWS.findIndex(v => v[0] === view) }} />
           {VIEWS.map(([id, text]) => <button key={id} aria-current={view === id ? 'page' : undefined} title={text} onClick={() => setView(id)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[id]} /></svg><span>{text}</span></button>)}

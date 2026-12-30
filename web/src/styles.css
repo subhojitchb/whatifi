@@ -99,3 +99,32 @@ code .ref{color:var(--lav)}code .fn{color:#6cc6a8;font-style:italic}code .num{co
 .deps g{cursor:pointer}.deps rect{fill:var(--field);stroke:var(--line);transition:stroke .3s}.deps g.on rect{stroke:var(--lav)}.deps circle{fill:var(--k)}.deps text{fill:var(--text);font-size:12px}
 @media(max-width:760px){.marker{display:none}aside nav button[aria-current]{background:#8f78d824}.collapse{display:none}
   .row{grid-template-columns:minmax(0,1fr) 118px}.row .formula{grid-column:1/-1}.row>button{justify-self:end}}
+
+/* Logo: transparent, never cropped. */
+.word img{width:44px;height:44px;object-fit:contain;border-radius:0}
+
+/* Sign-in: open page, no card. */
+.gate{position:relative;min-height:100vh;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:64px 20px 32px;background:radial-gradient(40% 40% at 50% 30%,#c3b4f240,transparent),#fcfbf8;color:#17121f;text-align:center}
+.gate>*:not(.paths){position:relative}
+.paths{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.paths path{fill:none;stroke:#8f78d840;stroke-width:1.5;stroke-dasharray:2000;animation:trace 2.4s var(--ease) calc(var(--i)*.25s) both}.paths circle{fill:#8f78d8}
+.gate .back{position:absolute;top:20px;left:20px;margin:0;background:none;color:#6e6a75}
+.orbiter{width:150px;height:150px;animation:pop 1s var(--ease) both}.orbiter img{width:100%;height:100%;object-fit:contain;animation:hover 5s ease-in-out infinite;transition:rotate .5s var(--ease),scale .5s var(--ease)}
+.orbiter.email img{rotate:-7deg;scale:1.08}.orbiter.password img{rotate:12deg;scale:.9}
+.quip{min-height:22px;margin:4px 0;color:#7656c4;font:italic 20px 'Instrument Serif',Georgia,serif;animation:rise .45s var(--ease)}
+.gate h1{margin:6px 0 20px;font-size:34px;letter-spacing:-.03em}
+.switch{display:grid;grid-template-columns:1fr 1fr;width:240px;padding:4px;border-radius:99px;background:#efecf6;isolation:isolate}
+.switch::before{content:"";position:absolute;z-index:-1;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:99px;background:#fff;box-shadow:0 2px 10px #3a2a7a1f;transition:translate .45s var(--ease)}
+.switch[data-mode=register]::before{translate:100% 0}
+.switch button{margin:0;background:none;color:#6e6a75;padding:8px}.switch button[aria-selected=true]{color:#17121f}
+.gate form{width:min(360px,100%);margin-top:18px;display:flex;flex-direction:column;gap:6px;text-align:left}
+.float{position:relative;display:block}.float input{width:100%;background:transparent;border:0;border-bottom:1.5px solid #d9d4e6;border-radius:0;padding:24px 56px 8px 0;font-size:17px;color:#17121f}
+.float input:focus{box-shadow:0 2px 0 #8f78d8;border-color:#8f78d8}
+.float span{position:absolute;left:0;top:20px;color:#8b8694;pointer-events:none;transition:top .3s var(--ease),font-size .3s var(--ease),color .3s}
+.float input:focus+span,.float input:not(:placeholder-shown)+span{top:2px;font-size:12px;color:#7656c4}
+.secret{position:relative}.secret>button{position:absolute;right:0;top:16px;margin:0;padding:4px 10px;background:none;color:#7656c4;font-size:13px}
+.strength{display:flex;align-items:center;gap:4px;margin-top:8px;font-size:12px;color:#6e6a75}.strength i{width:16px;height:5px;border-radius:9px;background:#e6e2ef;transition:background .25s,transform .25s var(--ease)}.strength i.on{background:#8f78d8;transform:scaleY(1.8)}.strength span{margin-left:auto}
+.gate .submit{margin:22px 0 0;padding:14px;background:#17121f;font-size:16px}
+.spin{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid #fff5;border-top-color:#fff;animation:spin .7s linear infinite}
+.gate .error{color:#c0362c;margin:10px 0 0}.shake{animation:shake .45s}
+@keyframes trace{from{stroke-dashoffset:2000}}@keyframes pop{from{opacity:0;scale:.5;rotate:-30deg}}@keyframes hover{50%{translate:0 -9px}}@keyframes spin{to{rotate:360deg}}@keyframes shake{25%{translate:-9px 0}50%{translate:7px 0}75%{translate:-4px 0}}
+@media(prefers-reduced-motion:reduce){.paths circle{display:none}}

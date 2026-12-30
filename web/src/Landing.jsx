@@ -4,7 +4,7 @@ import { TEMPLATES } from './templates.js'
 const FLOATS = [['What if revenue drops 20%?', 'runway'], ['Hire now or in June?', 'hiring'], ['Open a second location?', 'expansion'],
   ['How long will the cash last?', 'runway'], ['Can we afford one more salary?', 'hiring'], ['What if sales stay flat?', 'expansion']]
 
-export default function Landing({ onStart, children }) {
+export default function Landing({ onStart }) {
   const [pick, setPick] = useState('hiring')
   const start = id => {
     if (id) sessionStorage.setItem('starter', id)
@@ -20,11 +20,10 @@ export default function Landing({ onStart, children }) {
   return (
     <div className="landing">
       <nav className="top">
-        <span className="word"><img src="/icon.png" alt="" />WHATIFI</span>
+        <span className="word"><img src="/mark-ink.png" alt="" />WHATIFI</span>
         <a href="#product">How it works</a>
         <button onClick={() => start()}>Get started</button>
       </nav>
-      {children}
       <header className="hero">
         <div className="floats">{FLOATS.map(([q, id], i) => <button key={q} style={{ '--i': i }} onClick={() => start(id)}>{q}</button>)}</div>
         <h1>What decision are you <em>weighing?</em></h1>
